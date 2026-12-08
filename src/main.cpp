@@ -50,8 +50,10 @@ uint16_t readPotAveraged()
 
 uint8_t calculateFanPwm(float temperature, uint8_t targetC)
 {
-  if (isnan(temperature)) return FAN_PWM_MAX;
-  if (temperature <= targetC) return 0;
+  if (isnan(temperature))
+    return FAN_PWM_MAX;
+  if (temperature <= targetC)
+    return 0;
   float surplus = temperature - targetC;
   float pwm = FAN_PWM_MIN + (FAN_PWM_MAX - FAN_PWM_MIN) * surplus / FAN_FULL_SPEED_DELTA_C;
   uint8_t constrainedPwm = constrain(pwm, FAN_PWM_MIN, FAN_PWM_MAX);
@@ -61,25 +63,31 @@ uint8_t calculateFanPwm(float temperature, uint8_t targetC)
 void setFanPwm(uint8_t pwm)
 {
   analogWrite(FAN_EN_PIN, pwm);
+  if (pwm == 0)
+    digitalWrite(FAN_IN1_PIN, LOW);
+  if (pwm > 0)
+    digitalWrite(FAN_IN1_PIN, HIGH);
 }
 
-void updateFan() {
+void updateFan()
+{
   fanPwm = calculateFanPwm(lastTemperature, setPoint);
   setFanPwm(fanPwm);
 
   if (fanPwm != oldFanPwm)
   {
     uint8_t percent = (fanPwm * 100 + 127) / 255;
-    lcd.setCursor(10,1);
+    lcd.setCursor(10, 1);
     lcd.print(F("F:"));
-    if (percent < 100) lcd.print(' ');
-    if (percent < 10) lcd.print(' ');
+    if (percent < 100)
+      lcd.print(' ');
+    if (percent < 10)
+      lcd.print(' ');
     lcd.print(percent);
     lcd.print('%');
 
     oldFanPwm = fanPwm;
   }
-
 }
 
 void loop()
@@ -96,8 +104,10 @@ void loop()
     // Wypisanie Temperatury i wilgoci na LCD
     if (isnan(temperature))
     {
-      if(temperatureErrorCount < TEMP_MAX_ERRORS) temperatureErrorCount++;
-      if(temperatureErrorCount >= TEMP_MAX_ERRORS) lastTemperature = NAN;
+      if (temperatureErrorCount < TEMP_MAX_ERRORS)
+        temperatureErrorCount++;
+      if (temperatureErrorCount >= TEMP_MAX_ERRORS)
+        lastTemperature = NAN;
       Serial.println(F("Error reading temperature"));
       lcd.print(F("T:"));
       lcd.print(F("ERR   "));

@@ -20,7 +20,7 @@ void setup()
   lcd.backlight();
   dht.begin();
 
-  lcd.setCursor(0,0);
+  lcd.setCursor(0, 0);
   lcd.print(F("T:--.-"));
 
   lcd.setCursor(10, 0);
@@ -100,6 +100,8 @@ void loop()
       lcd.setCursor(0, 1);
       lcd.print(F("Set: "));
       lcd.print(setPoint);
+      lcd.print((char)223);
+      lcd.print(F("C "));
       oldSetpointValue = setPoint;
     }
   }

@@ -48,12 +48,16 @@ uint16_t readPotAveraged()
   return sum / POT_SAMPLES;
 }
 
-uint8_t calculateFanPwm(float temperature, uint8_t targetC)
+uint8_t calculateFanPwm(float temperature, uint8_t targetC, bool isRunning)
 {
   if (isnan(temperature))
     return FAN_PWM_MAX;
-  if (temperature <= targetC)
+  if (isRunning == false && temperature < targetC + FAN_HYSTERESIS_C)
     return 0;
+  if (isRunning == true && temperature <= targetC)
+  {
+    return 0;
+  }
   float surplus = temperature - targetC;
   float pwm = FAN_PWM_MIN + (FAN_PWM_MAX - FAN_PWM_MIN) * surplus / FAN_FULL_SPEED_DELTA_C;
   uint8_t constrainedPwm = constrain(pwm, FAN_PWM_MIN, FAN_PWM_MAX);
@@ -71,7 +75,7 @@ void setFanPwm(uint8_t pwm)
 
 void updateFan()
 {
-  fanPwm = calculateFanPwm(lastTemperature, setPoint);
+  fanPwm = calculateFanPwm(lastTemperature, setPoint, fanPwm > 0);
   setFanPwm(fanPwm);
 
   if (fanPwm != oldFanPwm)

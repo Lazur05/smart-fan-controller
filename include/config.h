@@ -34,3 +34,4 @@ constexpr uint8_t SETPOINT_MAX_C = 35;
 constexpr uint8_t FAN_PWM_MIN = 150;
 constexpr uint8_t FAN_PWM_MAX = 255;
 constexpr float FAN_FULL_SPEED_DELTA_C = 5.0;
+constexpr float FAN_HYSTERESIS_C = 1;

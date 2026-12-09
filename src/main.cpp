@@ -20,6 +20,7 @@ uint8_t temperatureErrorCount = 0; // Licznik błędów
 void setup()
 {
   Serial.begin(115200);
+  // Uruchomienie LCD
   lcd.init();
   lcd.backlight();
   dht.begin();
@@ -30,14 +31,97 @@ void setup()
   lcd.setCursor(10, 0);
   lcd.print(F("H:--"));
 
+  // Wyznaczenie pinów wentylatora
   pinMode(FAN_EN_PIN, OUTPUT);
   pinMode(FAN_IN1_PIN, OUTPUT);
   pinMode(FAN_IN2_PIN, OUTPUT);
 
   digitalWrite(FAN_IN1_PIN, HIGH);
   digitalWrite(FAN_IN2_PIN, LOW);
+
+  // Wyznaczenie pinów diody RGB
+  pinMode(RGB_R_PIN, OUTPUT);
+  pinMode(RGB_G_PIN, OUTPUT);
+  pinMode(RGB_B_PIN, OUTPUT);
 }
 
+// Sprawdzanie stanu systemu
+enum class SystemState
+{
+  OK,
+  WARN,
+  ALARM,
+  FAULT
+};
+
+SystemState oldState = SystemState::OK; // Pierwszy stan to zawsze FAULT (temp. nieznana), więc różni się od OK
+SystemState determineState(float temperature, uint8_t targetC, uint8_t pwm)
+{
+  if (isnan(temperature))
+  {
+    return SystemState::FAULT;
+  }
+
+  if (temperature >= targetC + ALARM_DELTA_C)
+  {
+    return SystemState::ALARM;
+  }
+
+  if (pwm > 0)
+  {
+    return SystemState::WARN;
+  }
+  return SystemState::OK;
+}
+// Funkcja ustawiająca kolor diody RGB
+void setRgb(uint8_t r, uint8_t g, uint8_t b)
+{
+  if (RGB_COMMON_ANODE)
+  {
+    analogWrite(RGB_R_PIN, 255 - r);
+    analogWrite(RGB_G_PIN, 255 - g);
+    analogWrite(RGB_B_PIN, 255 - b);
+  }
+  else
+  {
+    analogWrite(RGB_R_PIN, r);
+    analogWrite(RGB_G_PIN, g);
+    analogWrite(RGB_B_PIN, b);
+  }
+}
+
+// Funkcja ustawiająca stan systemu i diody
+void updateStatus()
+{
+  SystemState state = determineState(lastTemperature, setPoint, fanPwm);
+  if (state != oldState)
+  {
+    switch (state)
+    {
+    case SystemState::FAULT:
+      Serial.println(F("Zmiana statusu na FAULT"));
+      setRgb(RGB_RED, 0, RGB_BLUE);
+      break;
+    case SystemState::WARN:
+      Serial.println(F("Zmiana statusu na WARN"));
+      setRgb(RGB_RED, RGB_WARN, 0);
+      break;
+    case SystemState::ALARM:
+      Serial.println(F("Zmiana statusu na ALARM"));
+      setRgb(RGB_RED, 0, 0);
+      break;
+    case SystemState::OK:
+      Serial.println(F("Zmiana statusu na OK"));
+      setRgb(0, RGB_GREEN, 0);
+      break;
+    default:
+      break;
+    }
+    oldState = state;
+  }
+}
+
+// Funkcja obliczająca średnią potencjometru
 uint16_t readPotAveraged()
 {
   uint32_t sum = 0;
@@ -48,13 +132,14 @@ uint16_t readPotAveraged()
   return sum / POT_SAMPLES;
 }
 
+// Funkcja obliczająca prędkość obrotu wentylatora
 uint8_t calculateFanPwm(float temperature, uint8_t targetC, bool isRunning)
 {
   if (isnan(temperature))
     return FAN_PWM_MAX;
-  if (isRunning == false && temperature < targetC + FAN_HYSTERESIS_C)
+  if (!isRunning && temperature < targetC + FAN_HYSTERESIS_C)
     return 0;
-  if (isRunning == true && temperature <= targetC)
+  if (isRunning && temperature <= targetC)
   {
     return 0;
   }
@@ -64,6 +149,7 @@ uint8_t calculateFanPwm(float temperature, uint8_t targetC, bool isRunning)
   return constrainedPwm;
 }
 
+// Funkcja ustawiająca prędkość obrotu wentylatora
 void setFanPwm(uint8_t pwm)
 {
   analogWrite(FAN_EN_PIN, pwm);
@@ -73,6 +159,7 @@ void setFanPwm(uint8_t pwm)
     digitalWrite(FAN_IN1_PIN, HIGH);
 }
 
+// Funkcja aktualizująca stan wentylatora i wyświetlająca go na LCD
 void updateFan()
 {
   fanPwm = calculateFanPwm(lastTemperature, setPoint, fanPwm > 0);
@@ -150,8 +237,8 @@ void loop()
       lcd.print(hum, 0);
       lcd.print(F("% "));
     }
-
     updateFan();
+    updateStatus();
   }
 
   // Odczytywanie setPointu z potencjometru
@@ -171,6 +258,7 @@ void loop()
       lcd.print(F("C "));
       oldSetpointValue = setPoint;
       updateFan();
+      updateStatus();
     }
   }
 }

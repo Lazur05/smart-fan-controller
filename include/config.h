@@ -9,6 +9,9 @@ constexpr uint8_t POT_PIN = A0;
 constexpr uint8_t FAN_EN_PIN = 9;
 constexpr uint8_t FAN_IN1_PIN = 8;
 constexpr uint8_t FAN_IN2_PIN = 7;
+constexpr uint8_t RGB_R_PIN = 5;
+constexpr uint8_t RGB_G_PIN = 6;
+constexpr uint8_t RGB_B_PIN = 10;
 
 // -------- DHT -------------
 constexpr uint8_t TEMP_MAX_ERRORS = 3;
@@ -35,3 +38,13 @@ constexpr uint8_t FAN_PWM_MIN = 150;
 constexpr uint8_t FAN_PWM_MAX = 255;
 constexpr float FAN_FULL_SPEED_DELTA_C = 5.0;
 constexpr float FAN_HYSTERESIS_C = 1;
+
+// -------- DIODA RGB -------
+constexpr bool RGB_COMMON_ANODE = false;
+constexpr uint8_t RGB_RED = 255;
+constexpr uint8_t RGB_GREEN = 255;
+constexpr uint8_t RGB_BLUE = 255;
+constexpr uint8_t RGB_WARN_GREEN = 30;
+
+// -------- STATUS ----------
+constexpr float ALARM_DELTA_C = 5.0;

@@ -34,11 +34,7 @@ constexpr uint8_t POT_SAMPLES = 8;
 constexpr uint8_t SETPOINT_MIN_C = 20;
 constexpr uint8_t SETPOINT_MAX_C = 35;
 
-// -------- FAN -------------
-constexpr uint8_t FAN_PWM_MIN = 150;
-constexpr uint8_t FAN_PWM_MAX = 255;
-constexpr float FAN_FULL_SPEED_DELTA_C = 5.0;
-constexpr float FAN_HYSTERESIS_C = 1.0;
+
 
 // -------- DIODA RGB -------
 constexpr bool RGB_COMMON_ANODE = false;
@@ -47,11 +43,3 @@ constexpr uint8_t RGB_GREEN = 255;
 constexpr uint8_t RGB_BLUE = 255;
 constexpr uint8_t RGB_WARN_GREEN = 30;
 
-// -------- STATUS ----------
-constexpr float ALARM_DELTA_C = 5.0;
-
-// -------- BUZZER ----------
-constexpr uint32_t ALARM_BEEP_ON_MS = 200;
-constexpr uint32_t ALARM_BEEP_PERIOD_MS = 1000;
-constexpr uint32_t FAULT_BEEP_ON_MS = 100;
-constexpr uint32_t FAULT_BEEP_PERIOD_MS = 3000;

@@ -1,10 +1,11 @@
+#include "config.h"
+#include "control.h"
 #include <Arduino.h>
 #include <LiquidCrystal_I2C.h>
 #include <Wire.h>
 #include <Adafruit_Sensor.h>
 #include <DHT.h>
 #include <DHT_U.h>
-#include "config.h"
 
 LiquidCrystal_I2C lcd(LCD_ADDRESS, LCD_COLS, LCD_ROWS);
 DHT_Unified dht(DHT_PIN, DHT_TYPE);
@@ -17,35 +18,8 @@ uint8_t oldFanPwm = 255;
 float lastTemperature = NAN;
 uint8_t temperatureErrorCount = 0; // Licznik błędów
 uint32_t stateChangedAt = 0;
-
-// Sprawdzanie stanu systemu
-enum class SystemState
-{
-  OK,
-  WARN,
-  ALARM,
-  FAULT
-};
-
 SystemState currentState = SystemState::OK;
-SystemState determineState(float temperature, uint8_t targetC, uint8_t pwm)
-{
-  if (isnan(temperature))
-  {
-    return SystemState::FAULT;
-  }
 
-  if (temperature >= targetC + ALARM_DELTA_C)
-  {
-    return SystemState::ALARM;
-  }
-
-  if (pwm > 0)
-  {
-    return SystemState::WARN;
-  }
-  return SystemState::OK;
-}
 // Funkcja ustawiająca kolor diody RGB
 void setRgb(uint8_t r, uint8_t g, uint8_t b)
 {
@@ -106,23 +80,6 @@ uint16_t readPotAveraged()
   return sum / POT_SAMPLES;
 }
 
-// Funkcja obliczająca prędkość obrotu wentylatora
-uint8_t calculateFanPwm(float temperature, uint8_t targetC, bool isRunning)
-{
-  if (isnan(temperature))
-    return FAN_PWM_MAX;
-  if (!isRunning && temperature < targetC + FAN_HYSTERESIS_C)
-    return 0;
-  if (isRunning && temperature <= targetC)
-  {
-    return 0;
-  }
-  float surplus = temperature - targetC;
-  float pwm = FAN_PWM_MIN + (FAN_PWM_MAX - FAN_PWM_MIN) * surplus / FAN_FULL_SPEED_DELTA_C;
-  uint8_t constrainedPwm = constrain(pwm, FAN_PWM_MIN, FAN_PWM_MAX);
-  return constrainedPwm;
-}
-
 // Funkcja ustawiająca prędkość obrotu wentylatora
 void setFanPwm(uint8_t pwm)
 {
@@ -157,30 +114,7 @@ void updateFan()
 
 void updateBuzzer(uint32_t now)
 {
-  uint32_t period;
-  uint32_t onTime;
-
-  switch (currentState)
-  {
-  case SystemState::ALARM:
-    period = ALARM_BEEP_PERIOD_MS;
-    onTime = ALARM_BEEP_ON_MS;
-    break;
-  case SystemState::FAULT:
-    period = FAULT_BEEP_PERIOD_MS;
-    onTime = FAULT_BEEP_ON_MS;
-    break;
-  default:
-    // OK I WARN
-    digitalWrite(BUZZER_PIN, LOW);
-    return;
-  }
-  uint32_t elapsed = now - stateChangedAt; // Jak długo trwa obecny stan (teraz - moment wejścia w stan)
-
-  if (elapsed % period < onTime) // Zamiana rosnącego czasu na cykl (reszta z dzielenia czasu stanu z okresem mniejsza od czasu uruchomionego buzzera)
-    digitalWrite(BUZZER_PIN, HIGH);
-  else
-    digitalWrite(BUZZER_PIN, LOW);
+  digitalWrite(BUZZER_PIN, isBuzzerOn(currentState, now - stateChangedAt) ? HIGH : LOW);
 }
 
 void setup()

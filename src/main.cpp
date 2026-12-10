@@ -16,34 +16,7 @@ uint8_t oldSetpointValue = 255; // wymusza pierwszy odczyt
 uint8_t oldFanPwm = 255;
 float lastTemperature = NAN;
 uint8_t temperatureErrorCount = 0; // Licznik błędów
-
-void setup()
-{
-  Serial.begin(115200);
-  // Uruchomienie LCD
-  lcd.init();
-  lcd.backlight();
-  dht.begin();
-
-  lcd.setCursor(0, 0);
-  lcd.print(F("T:--.-"));
-
-  lcd.setCursor(10, 0);
-  lcd.print(F("H:--"));
-
-  // Wyznaczenie pinów wentylatora
-  pinMode(FAN_EN_PIN, OUTPUT);
-  pinMode(FAN_IN1_PIN, OUTPUT);
-  pinMode(FAN_IN2_PIN, OUTPUT);
-
-  digitalWrite(FAN_IN1_PIN, HIGH);
-  digitalWrite(FAN_IN2_PIN, LOW);
-
-  // Wyznaczenie pinów diody RGB
-  pinMode(RGB_R_PIN, OUTPUT);
-  pinMode(RGB_G_PIN, OUTPUT);
-  pinMode(RGB_B_PIN, OUTPUT);
-}
+uint32_t stateChangedAt = 0;
 
 // Sprawdzanie stanu systemu
 enum class SystemState
@@ -54,7 +27,7 @@ enum class SystemState
   FAULT
 };
 
-SystemState oldState = SystemState::OK; // Pierwszy stan to zawsze FAULT (temp. nieznana), więc różni się od OK
+SystemState currentState = SystemState::OK;
 SystemState determineState(float temperature, uint8_t targetC, uint8_t pwm)
 {
   if (isnan(temperature))
@@ -91,10 +64,10 @@ void setRgb(uint8_t r, uint8_t g, uint8_t b)
 }
 
 // Funkcja ustawiająca stan systemu i diody
-void updateStatus()
+void updateStatus(uint32_t now)
 {
   SystemState state = determineState(lastTemperature, setPoint, fanPwm);
-  if (state != oldState)
+  if (state != currentState)
   {
     switch (state)
     {
@@ -117,7 +90,8 @@ void updateStatus()
     default:
       break;
     }
-    oldState = state;
+    currentState = state;
+    stateChangedAt = now;
   }
 }
 
@@ -155,7 +129,7 @@ void setFanPwm(uint8_t pwm)
   analogWrite(FAN_EN_PIN, pwm);
   if (pwm == 0)
     digitalWrite(FAN_IN1_PIN, LOW);
-  if (pwm > 0)
+  else
     digitalWrite(FAN_IN1_PIN, HIGH);
 }
 
@@ -179,6 +153,68 @@ void updateFan()
 
     oldFanPwm = fanPwm;
   }
+}
+
+void updateBuzzer(uint32_t now)
+{
+  uint32_t period;
+  uint32_t onTime;
+
+  switch (currentState)
+  {
+  case SystemState::ALARM:
+    period = ALARM_BEEP_PERIOD_MS;
+    onTime = ALARM_BEEP_ON_MS;
+    break;
+  case SystemState::FAULT:
+    period = FAULT_BEEP_PERIOD_MS;
+    onTime = FAULT_BEEP_ON_MS;
+    break;
+  default:
+    // OK I WARN
+    digitalWrite(BUZZER_PIN, LOW);
+    return;
+  }
+  uint32_t elapsed = now - stateChangedAt; // Jak długo trwa obecny stan (teraz - moment wejścia w stan)
+
+  if (elapsed % period < onTime) // Zamiana rosnącego czasu na cykl (reszta z dzielenia czasu stanu z okresem mniejsza od czasu uruchomionego buzzera)
+    digitalWrite(BUZZER_PIN, HIGH);
+  else
+    digitalWrite(BUZZER_PIN, LOW);
+}
+
+void setup()
+{
+  Serial.begin(115200);
+  // Uruchomienie LCD
+  lcd.init();
+  lcd.backlight();
+  dht.begin();
+
+  lcd.setCursor(0, 0);
+  lcd.print(F("T:--.-"));
+
+  lcd.setCursor(10, 0);
+  lcd.print(F("H:--"));
+
+  // Wyznaczenie pinów wentylatora
+  pinMode(FAN_EN_PIN, OUTPUT);
+  pinMode(FAN_IN1_PIN, OUTPUT);
+  pinMode(FAN_IN2_PIN, OUTPUT);
+
+  digitalWrite(FAN_IN1_PIN, HIGH);
+  digitalWrite(FAN_IN2_PIN, LOW);
+
+  // Wyznaczenie pinów diody RGB
+  pinMode(RGB_R_PIN, OUTPUT);
+  pinMode(RGB_G_PIN, OUTPUT);
+  pinMode(RGB_B_PIN, OUTPUT);
+
+  // Wyznaczenie pinu buzzera
+  pinMode(BUZZER_PIN, OUTPUT);
+
+  updateFan();    // temperatura nieznana → fail-safe 100% (autotest)
+  updateStatus(millis()); // stan FAULT → fioletowa dioda + piknięcie
 }
 
 void loop()
@@ -238,7 +274,7 @@ void loop()
       lcd.print(F("% "));
     }
     updateFan();
-    updateStatus();
+    updateStatus(now);
   }
 
   // Odczytywanie setPointu z potencjometru
@@ -250,6 +286,7 @@ void loop()
 
     if (oldSetpointValue != setPoint)
     {
+      Serial.print(F("Setpoint: "));
       Serial.println(setPoint);
       lcd.setCursor(0, 1);
       lcd.print(F("Set: "));
@@ -258,7 +295,9 @@ void loop()
       lcd.print(F("C "));
       oldSetpointValue = setPoint;
       updateFan();
-      updateStatus();
+      updateStatus(now);
     }
   }
+
+  updateBuzzer(now);
 }

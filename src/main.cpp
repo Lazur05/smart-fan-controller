@@ -104,7 +104,7 @@ void updateStatus()
       break;
     case SystemState::WARN:
       Serial.println(F("Zmiana statusu na WARN"));
-      setRgb(RGB_RED, RGB_WARN, 0);
+      setRgb(RGB_RED, RGB_WARN_GREEN, 0);
       break;
     case SystemState::ALARM:
       Serial.println(F("Zmiana statusu na ALARM"));

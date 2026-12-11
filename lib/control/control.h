@@ -22,6 +22,8 @@ enum class SystemState
   FAULT
 };
 
+const char* stateName(SystemState state);
 uint8_t calculateFanPwm(float temperature, uint8_t targetC, bool isRunning);
 SystemState determineState(float temperature, uint8_t targetC, uint8_t pwm);
 bool isBuzzerOn(SystemState state, uint32_t elapsedTime);
+uint8_t pwmToPercent(uint8_t pwm);

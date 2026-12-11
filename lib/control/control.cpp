@@ -1,5 +1,23 @@
-#include <math.h>
 #include "control.h"
+#include <math.h>
+
+
+
+const char* stateName(SystemState state) {
+    switch (state)
+    {
+    case SystemState::ALARM:
+        return "ALARM";
+    case SystemState::WARN:
+        return "WARN";
+    case SystemState::OK:
+        return "OK";
+    case SystemState::FAULT:
+        return "FAULT";
+    default:
+        return "???";
+    }
+}
 
 // Funkcja ograniczająca wartość do przedziału [a,b]
 static float clamp(float x, float a, float b)
@@ -70,4 +88,9 @@ bool isBuzzerOn(SystemState state, uint32_t elapsedTime)
         return false;
     }
     return elapsedTime % period < onTime; // Zamiana rosnącego czasu na cykl (reszta z dzielenia czasu stanu z okresem mniejsza od czasu uruchomionego buzzera)
+}
+
+uint8_t pwmToPercent(uint8_t pwm) {
+    uint8_t percent = (pwm * 100 + 127) / 255;
+    return percent;
 }

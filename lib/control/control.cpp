@@ -75,7 +75,7 @@ bool isBuzzerOn(SystemState state, uint32_t elapsedTime)
     switch (state)
     {
     case SystemState::ALARM:
-        period = ALARM_BEEP_PERIOD_MS;
+        period = ALARM_BEEP_PERIOD_MS+1;
         onTime = ALARM_BEEP_ON_MS;
         break;
     case SystemState::FAULT:

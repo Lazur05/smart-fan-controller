@@ -13,6 +13,7 @@ constexpr uint8_t RGB_R_PIN = 5;
 constexpr uint8_t RGB_G_PIN = 6;
 constexpr uint8_t RGB_B_PIN = 10;
 constexpr uint8_t BUZZER_PIN = 4;
+constexpr uint8_t IR_PIN = 12;
 
 // -------- DHT -------------
 constexpr uint8_t TEMP_MAX_ERRORS = 3;
@@ -43,3 +44,9 @@ constexpr uint8_t RGB_GREEN = 255;
 constexpr uint8_t RGB_BLUE = 255;
 constexpr uint8_t RGB_WARN_GREEN = 30;
 
+// -------- IR REMOTE -------
+constexpr uint8_t IR_CMD_OK = 0x40;
+constexpr uint8_t IR_CMD_UP = 0x46;
+constexpr uint8_t IR_CMD_DOWN = 0x15;
+constexpr uint8_t IR_CMD_ZERO = 0x52;
+constexpr uint8_t IR_CMD_STAR = 0x42;

@@ -4,6 +4,7 @@
 #include "buzzer.h"
 #include "display.h"
 #include "control.h"
+#include "ir_remote.h"
 #include <Arduino.h>
 #include <Adafruit_Sensor.h>
 #include <DHT.h>
@@ -92,6 +93,7 @@ void setup()
   ledInit();
   fanInit();
   buzzerInit();
+  irInit();
 
   updateFan();            // temperatura nieznana → fail-safe 100% (autotest)
   updateStatus(millis()); // stan FAULT → fioletowa dioda + piknięcie
@@ -99,6 +101,12 @@ void setup()
 
 void loop()
 {
+  RemoteKey key = irReadKey();
+  if (key != RemoteKey::NONE)
+  {
+    Serial.println(keyName(key));
+  }
+
   // Odczytywanie temperatury i wilgoci
   uint32_t now = millis();
   if (now - lastDhtRead >= DHT_INTERVAL_MS)

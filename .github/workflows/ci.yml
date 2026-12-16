@@ -1,0 +1,36 @@
+name: CI                         # nazwa widoczna w zakładce Actions i w badge'u
+
+on:                              # KIEDY uruchomić
+  push:
+    branches: [main]             # przy pushu na main
+  pull_request:                  # i przy każdym Pull Requeście
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest       # NA CZYM: świeża maszyna z Linuksem
+
+    steps:                       # CO zrobić, krok po kroku
+      - name: Pobierz kod
+        uses: actions/checkout@v4
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4   # zapamiętuje pobrane narzędzia między uruchomieniami
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+          key: ${{ runner.os }}-pio
+
+      - name: Zainstaluj Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Zainstaluj PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Testy jednostkowe
+        run: pio test -e native
+
+      - name: Build firmware (Uno)
+        run: pio run -e uno

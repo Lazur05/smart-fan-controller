@@ -1,9 +1,8 @@
 #include "control.h"
 #include <math.h>
 
-
-
-const char* stateName(SystemState state) {
+const char *stateName(SystemState state)
+{
     switch (state)
     {
     case SystemState::ALARM:
@@ -90,7 +89,8 @@ bool isBuzzerOn(SystemState state, uint32_t elapsedTime)
     return elapsedTime % period < onTime; // Zamiana rosnącego czasu na cykl (reszta z dzielenia czasu stanu z okresem mniejsza od czasu uruchomionego buzzera)
 }
 
-uint8_t pwmToPercent(uint8_t pwm) {
+uint8_t pwmToPercent(uint8_t pwm)
+{
     uint8_t percent = (pwm * 100 + 127) / 255;
     return percent;
 }

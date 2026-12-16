@@ -34,3 +34,9 @@ jobs:
 
       - name: Build firmware (Uno)
         run: pio run -e uno
+        
+      - name: Zapisz firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-uno
+          path: .pio/build/uno/firmware.hex

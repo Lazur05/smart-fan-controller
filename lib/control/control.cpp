@@ -94,3 +94,20 @@ uint8_t pwmToPercent(uint8_t pwm)
     uint8_t percent = (pwm * 100 + 127) / 255;
     return percent;
 }
+
+uint8_t stepManualPwm(uint8_t currentPwm, StepDirection direction)
+{
+    if (direction == StepDirection::UP)
+    {
+        if (currentPwm == 0)
+            return FAN_PWM_MIN;
+        int next = currentPwm + FAN_MANUAL_STEP;
+        if (next > FAN_PWM_MAX)
+            next = FAN_PWM_MAX;
+        return (uint8_t)next;
+    }
+    int next = currentPwm - FAN_MANUAL_STEP;
+    if (next < FAN_PWM_MIN)
+        next = 0;
+    return (uint8_t)next;
+}

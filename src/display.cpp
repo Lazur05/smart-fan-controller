@@ -59,6 +59,7 @@ void displaySetpoint(uint8_t setPoint)
     lcd.print(setPoint);
     lcd.print((char)223);
     lcd.print(F("C "));
+    
 }
 
 void displayFanPercent(uint8_t percent)
@@ -71,4 +72,9 @@ void displayFanPercent(uint8_t percent)
         lcd.print(' ');
     lcd.print(percent);
     lcd.print('%');
+}
+
+void displayManualMode() {
+    lcd.setCursor(0, 1);
+    lcd.print(F("MANUAL    "));
 }

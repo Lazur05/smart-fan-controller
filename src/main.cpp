@@ -21,6 +21,8 @@ float lastTemperature = NAN;
 uint8_t temperatureErrorCount = 0; // Licznik błędów
 uint32_t stateChangedAt = 0;
 SystemState currentState = SystemState::OK;
+FanMode fanMode = FanMode::AUTO;
+uint8_t manualPwm = 0;
 
 // Funkcja ustawiająca stan systemu i diody
 void updateStatus(uint32_t now)
@@ -50,7 +52,7 @@ uint16_t readPotAveraged()
 // Funkcja aktualizująca stan wentylatora i wyświetlająca go na LCD
 void updateFan()
 {
-  fanPwm = calculateFanPwm(lastTemperature, setPoint, fanPwm > 0);
+  fanPwm = fanMode == FanMode::AUTO ? calculateFanPwm(lastTemperature, setPoint, fanPwm > 0) : manualPwm;
   fanSetPwm(fanPwm);
 
   if (fanPwm != oldFanPwm)
@@ -85,6 +87,50 @@ void updateTemperature(float reading)
   }
 }
 
+void handleRemoteKey(RemoteKey key, uint32_t now)
+{
+  switch (key)
+  {
+  case RemoteKey::OK:
+    if (fanMode == FanMode::AUTO)
+    {
+      fanMode = FanMode::MANUAL;
+      manualPwm = fanPwm;
+      displayManualMode();
+    }
+    else
+    {
+      fanMode = FanMode::AUTO;
+      displaySetpoint(setPoint);
+    }
+
+    break;
+
+  case RemoteKey::UP:
+  case RemoteKey::DOWN:
+  case RemoteKey::ZERO:
+    if (fanMode != FanMode::MANUAL)
+      return;
+    if (key == RemoteKey::UP)
+      manualPwm = stepManualPwm(manualPwm, StepDirection::UP);
+    else if (key == RemoteKey::DOWN)
+      manualPwm = stepManualPwm(manualPwm, StepDirection::DOWN);
+    else
+      manualPwm = 0;
+    break;
+
+  case RemoteKey::STAR:
+    // Wyciszenie alarmu
+    break;
+
+  default:
+    return;
+  }
+
+  updateFan();
+  updateStatus(now);
+}
+
 void setup()
 {
   Serial.begin(115200);
@@ -101,14 +147,10 @@ void setup()
 
 void loop()
 {
-  RemoteKey key = irReadKey();
-  if (key != RemoteKey::NONE)
-  {
-    Serial.println(keyName(key));
-  }
+  uint32_t now = millis();
+  handleRemoteKey(irReadKey(), now);
 
   // Odczytywanie temperatury i wilgoci
-  uint32_t now = millis();
   if (now - lastDhtRead >= DHT_INTERVAL_MS)
   {
     lastDhtRead = now;
@@ -140,16 +182,19 @@ void loop()
     lastPotRead = now;
     uint16_t raw = readPotAveraged();
     setPoint = map(raw, 0, 1024, SETPOINT_MIN_C, SETPOINT_MAX_C + 1);
-    if (oldSetpointValue != setPoint)
+    if (fanMode == FanMode::AUTO)
     {
-      Serial.print(F("Setpoint: "));
-      Serial.println(setPoint);
-      displaySetpoint(setPoint);
-      oldSetpointValue = setPoint;
-      updateFan();
-      updateStatus(now);
+      if (oldSetpointValue != setPoint)
+      {
+        Serial.print(F("Setpoint: "));
+        Serial.println(setPoint);
+        displaySetpoint(setPoint);
+        oldSetpointValue = setPoint;
+        updateFan();
+        updateStatus(now);
+      }
     }
-  }
+    }
 
   updateBuzzer(now);
 }

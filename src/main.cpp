@@ -23,6 +23,7 @@ uint32_t stateChangedAt = 0;
 SystemState currentState = SystemState::OK;
 FanMode fanMode = FanMode::AUTO;
 uint8_t manualPwm = 0;
+bool alarmMuted = false; // true - bieżący alarm potwierdzony (wyciszony)
 
 // Funkcja ustawiająca stan systemu i diody
 void updateStatus(uint32_t now)
@@ -35,6 +36,8 @@ void updateStatus(uint32_t now)
     Serial.println(stateName(state));
     currentState = state;
     stateChangedAt = now;
+    alarmMuted = false;
+    displayMuted(false);
   }
 }
 
@@ -64,7 +67,7 @@ void updateFan()
 
 void updateBuzzer(uint32_t now)
 {
-  buzzerSet(isBuzzerOn(currentState, now - stateChangedAt));
+  buzzerSet(!alarmMuted && isBuzzerOn(currentState, now - stateChangedAt));
 }
 
 void updateTemperature(float reading)
@@ -89,6 +92,10 @@ void updateTemperature(float reading)
 
 void handleRemoteKey(RemoteKey key, uint32_t now)
 {
+  if (key != RemoteKey::NONE)
+  {
+    Serial.println(keyName(key));
+  }
   switch (key)
   {
   case RemoteKey::OK:
@@ -120,7 +127,8 @@ void handleRemoteKey(RemoteKey key, uint32_t now)
     break;
 
   case RemoteKey::STAR:
-    // Wyciszenie alarmu
+    alarmMuted = true;
+    displayMuted(true);
     break;
 
   default:
@@ -194,7 +202,7 @@ void loop()
         updateStatus(now);
       }
     }
-    }
+  }
 
   updateBuzzer(now);
 }

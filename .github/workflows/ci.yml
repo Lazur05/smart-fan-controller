@@ -40,3 +40,6 @@ jobs:
         with:
           name: firmware-uno
           path: .pio/build/uno/firmware.hex
+          
+      - name: Build firmware (Wokwi)
+        run: pio run -e wokwi
